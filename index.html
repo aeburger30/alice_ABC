@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alice's ABC Adventures!</title>
+    <style>
+        /* --- THEME COLORS (Super Girl Palette) --- */
+        :root {
+            --primary: #FF0080; /* Hot Pink */
+            --secondary: #00E5FF; /* Cyan */
+            --accent: #FFD500; /* Gold */
+            --bg-color: #E0F7FA;
+            --card-bg: #ffffff;
+            --text-color: #2c3e50;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Comic Sans MS', sans-serif;
+            background-color: var(--bg-color);
+            background-image: radial-gradient(circle at 10% 20%, rgba(255, 0, 128, 0.1) 0%, rgba(0, 229, 255, 0.1) 90%);
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            /* CHANGED: Allow scrolling if screen is too small, but hide scrollbar if not needed */
+            overflow: auto; 
+            user-select: none;
+        }
+
+        /* --- SPLASH SCREEN --- */
+        #splashScreen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: white; 
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 500;
+            transition: transform 0.8s ease-in-out;
+            /* CHANGED: Ensure content doesn't get clipped on small screens */
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        #splashScreen.slide-up {
+            transform: translateY(-100%);
+        }
+
+        /* The Hero Image */
+        #heroImage {
+            width: auto;
+            max-width: 90%; 
+            /* FIXED: Constrain height so buttons are never pushed off screen */
+            max-height: 50vh; 
+            object-fit: contain;
+            border-radius: 20px;
+            box-shadow: 0 0 30px rgba(0, 229, 255, 0.5); 
+            margin-bottom: 20px;
+            animation: float 6s ease-in-out infinite;
+        }
+
+        /* Splash Buttons Container */
+        .splash-buttons {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+            /* Ensure buttons have room */
+            margin-top: 10px;
+            padding-bottom: 20px; 
+        }
+
+        /* Big Fun Buttons */
+        .super-btn {
+            padding: 15px 30px;
+            font-size: 24px;
+            font-weight: 900;
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: transform 0.2s, box-shadow 0.2s;
+            position: relative;
+            overflow: hidden;
+            /* Prevent buttons from being squashed */
+            flex-shrink: 0; 
+        }
+
+        .btn-start {
+            background: linear-gradient(45deg, #FF0080, #FF5E00);
+            box-shadow: 0 6px 0 #99004d;
+        }
+
+        .btn-stats {
+            background: linear-gradient(45deg, #00E5FF, #008CFF);
+            box-shadow: 0 6px 0 #005f99;
+        }
+
+        .super-btn:active {
+            transform: translateY(6px);
+            box-shadow: none;
+        }
+
+        .super-btn:hover {
+            transform: scale(1.05) translateY(-2px);
+        }
+
+        /* --- GAME SCREEN --- */
+        #gameContent {
+            display: none; 
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            max-width: 600px;
+            position: relative;
+            /* Ensure game fits in view */
+            height: 100%;
+            justify-content: center;
+        }
+
+        h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+            background: linear-gradient(to right, #FF0080, #FFD500, #00E5FF);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(2px 2px 0px rgba(0,0,0,0.1));
+            font-weight: 900;
+            text-align: center;
+        }
+
+        .controls {
+            background: rgba(255,255,255,0.8);
+            backdrop-filter: blur(5px);
+            padding: 10px 20px;
+            border-radius: 20px;
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        
+        select {
+            padding: 8px;
+            border-radius: 10px;
+            border: 2px solid #ddd;
+            font-size: 16px;
+            color: var(--primary);
+            font-weight: bold;
+            outline: none;
+        }
+
+        /* The Flashcard */
+        .card-container {
+            perspective: 1000px;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            width: 280px;
+            height: 380px;
+            /* Responsive Sizing for smaller screens */
+            max-height: 50vh;
+            border-radius: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.15), 0 5px 0 rgba(0,0,0,0.05);
+            font-size: 180px;
+            font-weight: 900;
+            color: #333;
+            border: 8px solid white;
+            position: relative;
+            animation: float 4s ease-in-out infinite; 
+        }
+
+        /* Action Buttons (Check/X) */
+        .actions {
+            display: flex;
+            gap: 40px;
+            z-index: 100;
+        }
+
+        .round-btn {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            font-size: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+        }
+
+        .btn-wrong { background: white; color: var(--primary); border: 4px solid var(--primary); }
+        .btn-correct { background: var(--secondary); color: white; border: 4px solid white; }
+
+        .round-btn:hover { transform: scale(1.2) rotate(5deg); }
+        .round-btn:active { transform: scale(0.9); }
+
+        /* --- ANIMATIONS & EFFECTS --- */
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+
+        .pop { animation: pop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .shake { animation: shake 0.5s ease-in-out; }
+
+        @keyframes pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-15px) rotate(-5deg); }
+            75% { transform: translateX(15px) rotate(5deg); }
+        }
+
+        /* Confetti Particles */
+        .confetti {
+            position: absolute;
+            font-size: 24px;
+            animation: fall 1.5s linear forwards;
+            pointer-events: none;
+            z-index: 200;
+        }
+
+        @keyframes fall {
+            0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+        }
+
+        /* Modal Styles */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255, 255, 255, 0.9);
+            justify-content: center;
+            align-items: center;
+            z-index: 600;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal {
+            background: white;
+            width: 90%;
+            max-width: 450px;
+            border-radius: 25px;
+            padding: 25px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+            border: 4px solid var(--secondary);
+            max-height: 80vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th { text-align: left; color: #888; font-size: 12px; text-transform: uppercase; padding-bottom: 10px;}
+        td { padding: 12px 5px; border-bottom: 1px solid #eee; font-weight: bold;}
+        .row-bad { color: var(--primary); }
+        .row-good { color: var(--success); }
+
+    </style>
+</head>
+<body>
+
+    <div id="splashScreen">
+        <img id="heroImage" src="alice-hero.jpg" alt="Alice Super Reader" onerror="this.style.display='none';">
+        
+        <h1 style="font-size: 32px; margin-bottom: 10px; text-align: center;">Alice's ABC Adventures!</h1>
+        
+        <div class="splash-buttons">
+            <button class="super-btn btn-start" onclick="startGame()">Start Game ▶</button>
+            <button class="super-btn btn-stats" onclick="openReport()">My Stats 📊</button>
+        </div>
+    </div>
+
+    <div id="gameContent">
+        
+        <div class="controls">
+            <select id="letterSet" onchange="changeSet()">
+                <option value="all">All Letters (A-Z)</option>
+                <optgroup label="Groups">
+                    <option value="set1">A - E</option>
+                    <option value="set2">F - J</option>
+                    <option value="set3">K - O</option>
+                    <option value="set4">P - T</option>
+                    <option value="set5">U - Z</option>
+                </optgroup>
+                <optgroup label="Shapes">
+                    <option value="straight">Straight Lines</option>
+                    <option value="curves">Curvy Lines</option>
+                    <option value="diagonal">Diagonals</option>
+                </optgroup>
+            </select>
+
+            <select id="mode" onchange="resetGame()">
+                <option value="ordered">In Order</option>
+                <option value="random">Smart Random</option>
+            </select>
+        </div>
+
+        <div class="card-container">
+            <div class="card" id="letterDisplay">A</div>
+        </div>
+
+        <div class="actions">
+            <button class="round-btn btn-wrong" onclick="handleAnswer(false)">✖</button>
+            <button class="round-btn btn-correct" onclick="handleAnswer(true)">✔</button>
+        </div>
+        
+        <button onclick="openReport()" style="margin-top: 20px; background: none; border: none; color: #888; text-decoration: underline; cursor: pointer;">View Progress Report</button>
+    </div>
+
+    <div class="modal-overlay" id="reportModal">
+        <div class="modal">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 15px;">
+                <h2 style="margin:0; color: var(--primary);">Progress Report</h2>
+                <button onclick="closeReport()" style="background:none; border:none; font-size:24px; cursor:pointer;">&times;</button>
+            </div>
+            
+            <div style="overflow-y: auto; flex-grow: 1;">
+                <table id="reportTable">
+                    <thead><tr><th>Letter</th><th>Correct</th><th>Needs Practice</th></tr></thead>
+                    <tbody id="reportList"></tbody>
+                </table>
+            </div>
+
+            <div style="margin-top: 20px; display: flex; justify-content: flex-end;">
+                <button onclick="resetStats()" style="background: #eee; color: #555; border: none; padding: 10px 20px; border-radius: 20px; cursor: pointer; font-weight: bold;">Reset History</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA ---
+        const fullAlphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+        const letterSets = {
+            'all': "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+            'set1': "ABCDE", 'set2': "FGHIJ", 'set3': "KLMNO", 'set4': "PQRST", 'set5': "UVWXYZ",
+            'straight': "EFHILT", 'curves': "COQGS", 'diagonal': "KMNVWXYZ", 'combined': "BDJPRU"
+        };
+
+        // --- STATE ---
+        let weights = new Array(26).fill(1);
+        let correctCounts = new Array(26).fill(0);
+        let wrongCounts = new Array(26).fill(0);
+        
+        let currentSetIndices = [];
+        let currentIndexInSet = 0; 
+        let currentLetter = 'A';
+        let lastLetter = '';
+        let isProcessing = false;
+
+        // --- DOM ---
+        const display = document.getElementById('letterDisplay');
+        const card = document.querySelector('.card');
+
+        // --- GAME LOGIC ---
+
+        function startGame() {
+            // "Curtain up" animation
+            document.getElementById('splashScreen').classList.add('slide-up');
+            
+            // Show game content after slide starts
+            setTimeout(() => {
+                document.getElementById('gameContent').style.display = 'flex';
+                updateActiveSet();
+                updateDisplay();
+            }, 300);
+        }
+
+        function updateActiveSet() {
+            const setKey = document.getElementById('letterSet').value;
+            let setString = letterSets[setKey] || letterSets['all'];
+            currentSetIndices = setString.split("").map(char => fullAlphabet.indexOf(char));
+            currentIndexInSet = 0;
+            let globalIndex = currentSetIndices[0];
+            currentLetter = fullAlphabet[globalIndex];
+        }
+
+        function updateDisplay() {
+            card.classList.remove('shake', 'pop');
+            void card.offsetWidth; 
+            display.innerText = currentLetter;
+            isProcessing = false;
+        }
+
+        function handleAnswer(isCorrect) {
+            if(isProcessing) return;
+            isProcessing = true;
+
+            const globalIndex = fullAlphabet.indexOf(currentLetter);
+
+            if(isCorrect) {
+                correctCounts[globalIndex]++;
+                weights[globalIndex] = 1; 
+                card.classList.add('pop');
+                spawnConfetti(); // FUN TRICK: Confetti!
+            } else {
+                wrongCounts[globalIndex]++;
+                weights[globalIndex] += 5; 
+                card.classList.add('shake');
+            }
+
+            setTimeout(pickNextLetter, 800); // Slower transition for Alice
+        }
+
+        function pickNextLetter() {
+            const mode = document.getElementById('mode').value;
+
+            if(mode === 'ordered') {
+                currentIndexInSet++;
+                if(currentIndexInSet >= currentSetIndices.length) currentIndexInSet = 0;
+                let globalIndex = currentSetIndices[currentIndexInSet];
+                currentLetter = fullAlphabet[globalIndex];
+            } else {
+                let activeWeights = currentSetIndices.map(i => weights[i]);
+                let totalWeight = activeWeights.reduce((a, b) => a + b, 0);
+                let random = Math.random() * totalWeight;
+                
+                let selectedIndex = currentSetIndices[0];
+                for(let i=0; i<currentSetIndices.length; i++) {
+                    let gIndex = currentSetIndices[i];
+                    random -= weights[gIndex];
+                    if(random <= 0) {
+                        selectedIndex = gIndex;
+                        break;
+                    }
+                }
+                
+                if(fullAlphabet[selectedIndex] === lastLetter && currentSetIndices.length > 1) {
+                    let fallbackIndex = Math.floor(Math.random() * currentSetIndices.length);
+                    selectedIndex = currentSetIndices[fallbackIndex];
+                }
+                currentLetter = fullAlphabet[selectedIndex];
+            }
+            lastLetter = currentLetter;
+            updateDisplay();
+        }
+
+        function changeSet() {
+            updateActiveSet();
+            updateDisplay();
+        }
+
+        function resetGame() {
+            currentIndexInSet = 0;
+            updateDisplay();
+        }
+
+        // --- FUN TRICK: CONFETTI ---
+        function spawnConfetti() {
+            const colors = ['#FF0080', '#00E5FF', '#FFD500', '#FFFFFF'];
+            const shapes = ['★', '✨', '●', '⭐'];
+            
+            for(let i=0; i<15; i++) {
+                let particle = document.createElement('div');
+                particle.classList.add('confetti');
+                particle.innerText = shapes[Math.floor(Math.random() * shapes.length)];
+                particle.style.left = Math.random() * 100 + 'vw';
+                particle.style.top = '-50px';
+                particle.style.color = colors[Math.floor(Math.random() * colors.length)];
+                particle.style.animationDuration = (Math.random() * 1 + 1) + 's'; // random speed
+                document.body.appendChild(particle);
+                
+                // Clean up after animation
+                setTimeout(() => { particle.remove(); }, 2000);
+            }
+        }
+
+        // --- REPORTING ---
+        function openReport() {
+            const tbody = document.getElementById('reportList');
+            tbody.innerHTML = '';
+            
+            let data = fullAlphabet.map((char, i) => ({
+                char: char, c: correctCounts[i], w: wrongCounts[i]
+            })).filter(d => (d.c + d.w) > 0);
+
+            data.sort((a, b) => b.w - a.w);
+
+            if(data.length === 0) {
+                tbody.innerHTML = "<tr><td colspan='3' style='text-align:center; color:#888;'>No games played yet!</td></tr>";
+            } else {
+                data.forEach(item => {
+                    let row = document.createElement('tr');
+                    // Style the text based on performance
+                    let colorStyle = item.w > 0 ? 'color:#FF0080' : 'color:#00C853';
+                    row.innerHTML = `<td style="font-size:20px;">${item.char}</td>
+                                     <td style="color:#00C853">${item.c}</td>
+                                     <td style="color:#FF0080">${item.w}</td>`;
+                    tbody.appendChild(row);
+                });
+            }
+            document.getElementById('reportModal').style.display = 'flex';
+        }
+
+        function closeReport() { document.getElementById('reportModal').style.display = 'none'; }
+        
+        function resetStats() {
+            if(confirm("Clear Alice's progress history?")) {
+                weights.fill(1);
+                correctCounts.fill(0);
+                wrongCounts.fill(0);
+                closeReport();
+            }
+        }
+    </script>
+</body>
+</html>
